@@ -1,5 +1,6 @@
 import Link from "next/link";
-import FormularioDeVaga from "./formulario";
+import FormularioDeVaga from "@/components/FormularioDeVaga";
+import { criarVaga } from "./acoes";
 import { buscarEmpresa } from "@/lib/api";
 import { usuarioAtual } from "@/lib/sessao";
 import { podePublicar } from "@/lib/permissoes";
@@ -27,7 +28,7 @@ export default async function NovaVaga() {
       <p>
         Publicando pela <strong>{empresa?.nome ?? quem.empresaSlug}</strong>.
       </p>
-      <FormularioDeVaga />
+      <FormularioDeVaga acao={criarVaga} botao="Publicar vaga" enviando="Publicando…" />
     </section>
   );
 }

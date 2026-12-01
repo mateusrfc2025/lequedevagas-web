@@ -2,10 +2,17 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
 import { usuarioAtual, type Quem } from "@/lib/sessao";
-import { buscarEmpresa, listarCandidaturasDe, listarVagasDoAutor } from "@/lib/api";
+import {
+  buscarEmpresa,
+  listarArquivadasDoAutor,
+  listarCandidaturasDe,
+  listarVagasDoAutor,
+} from "@/lib/api";
 import BotaoDeEnviar from "@/components/BotaoDeEnviar";
+import BotaoDeApagar from "@/components/BotaoDeApagar";
 import { sair } from "./acoes";
-import { arquivar } from "@/app/vagas/acoes";
+import { arquivar, desarquivar } from "@/app/vagas/acoes";
+import { apagar } from "@/app/vagas/[id]/editar/acoes";
 
 export const metadata: Metadata = { title: "Minha área · Leque de Vagas" };
 
@@ -36,10 +43,11 @@ export default async function Painel() {
 }
 
 async function PainelDaEmpresa({ quem }: { quem: Quem }) {
-  // GET /vagas?autor={id}: só as vagas que ESTA pessoa publicou.
-  const [empresa, vagas] = await Promise.all([
+  // GET /vagas?autor={id}: as abertas. Com &arquivada=true: as arquivadas.
+  const [empresa, vagas, arquivadas] = await Promise.all([
     quem.empresaSlug ? buscarEmpresa(quem.empresaSlug) : undefined,
     listarVagasDoAutor(quem.id),
+    listarArquivadasDoAutor(quem.id),
   ]);
 
   return (
@@ -54,8 +62,8 @@ async function PainelDaEmpresa({ quem }: { quem: Quem }) {
       <h2>Suas vagas</h2>
       {vagas.length === 0 ? (
         <p>
-          Nenhuma vaga publicada por você.{" "}
-          <Link href="/vagas/nova">Publicar a primeira</Link>
+          Nenhuma vaga aberta publicada por você.{" "}
+          <Link href="/vagas/nova">Publicar uma vaga</Link>
         </p>
       ) : (
         <ul className="grid gap-3">
@@ -66,21 +74,61 @@ async function PainelDaEmpresa({ quem }: { quem: Quem }) {
             >
               <Link href={`/vagas/${vaga.id}`} className={LINK_DO_CARTAO}>
                 <span className="font-semibold">{vaga.titulo}</span>
-                {/* Contagem de candidaturas removida: contarCandidaturas() é da frente 3. */}
                 <span className="block text-sm text-suave">
                   {vaga.area} · {vaga.local}
                 </span>
               </Link>
 
-              <form action={arquivar} className="pb-3.5 sm:pb-0">
-                <input type="hidden" name="id" value={vaga.id} />
-                <BotaoDeEnviar variante="perigo" enviando="Arquivando…">
-                  Arquivar
-                </BotaoDeEnviar>
-              </form>
+              <div className="flex flex-wrap items-start gap-2 pb-3.5 sm:pb-0">
+                <Link
+                  href={`/vagas/${vaga.id}/editar`}
+                  className="editar self-center px-2 text-principal"
+                >
+                  Editar
+                </Link>
+
+                <form action={arquivar}>
+                  <input type="hidden" name="id" value={vaga.id} />
+                  <BotaoDeEnviar variante="secundario" enviando="Arquivando…">
+                    Arquivar
+                  </BotaoDeEnviar>
+                </form>
+
+                {/* Frente 2: a MESMA ação da página de editar. */}
+                <BotaoDeApagar
+                  acao={apagar.bind(null, vaga.id)}
+                  pergunta={`Apagar "${vaga.titulo}"? As candidaturas dela vão junto.`}
+                  enviando="Apagando…"
+                >
+                  Apagar
+                </BotaoDeApagar>
+              </div>
             </li>
           ))}
         </ul>
+      )}
+
+      {/* Frente 1: o caminho de volta do arquivar. */}
+      {arquivadas.length > 0 && (
+        <>
+          <h2>Arquivadas</h2>
+          <ul className="lista arquivadas">
+            {arquivadas.map((vaga) => (
+              <li
+                key={vaga.id}
+                className={`cartao ${CARTAO} flex flex-wrap items-center justify-between gap-2 px-4 py-3.5`}
+              >
+                <span>{vaga.titulo}</span>
+                <form action={desarquivar}>
+                  <input type="hidden" name="id" value={vaga.id} />
+                  <BotaoDeEnviar variante="secundario" enviando="Desarquivando…">
+                    Desarquivar
+                  </BotaoDeEnviar>
+                </form>
+              </li>
+            ))}
+          </ul>
+        </>
       )}
     </>
   );

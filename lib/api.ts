@@ -73,7 +73,7 @@ async function gravar<T>(
   };
 }
 
-// ─── VAGAS (frente 1) ───
+// ─── VAGAS ───
 
 export async function listarVagas(): Promise<Vaga[]> {
   return (await ler<Vaga[]>("/vagas", "vagas")) ?? [];
@@ -95,7 +95,40 @@ export async function guardarVaga(vaga: VagaNova, autorId: string) {
   return gravar<Vaga>("POST", "/vagas", { ...vaga, autorId });
 }
 
-// ─── EMPRESAS (frente 2) ───
+/** Aula 10 · PUT: manda a vaga inteira (o formulário de editar tem todos os campos). */
+export async function trocarVaga(id: string, vaga: VagaNova) {
+  return gravar<Vaga>("PUT", `/vagas/${encodeURIComponent(id)}`, vaga);
+}
+
+/** Aula 10 · DELETE: apaga a vaga e as candidaturas dela. Responde 204, sem corpo. */
+export async function apagarVaga(id: string) {
+  return gravar<null>("DELETE", `/vagas/${encodeURIComponent(id)}`);
+}
+
+// As vagas ABERTAS de uma pessoa (painel da empresa).
+export async function listarVagasDoAutor(autorId: string): Promise<Vaga[]> {
+  return (await ler<Vaga[]>(`/vagas?autor=${encodeURIComponent(autorId)}`, "vagas")) ?? [];
+}
+
+// ─── ARQUIVAR (PATCH) ───
+
+export async function arquivarVaga(id: string) {
+  return gravar<Vaga>("PATCH", `/vagas/${encodeURIComponent(id)}`, { arquivada: true });
+}
+
+/** Aula 10 · Frente 1: o caminho de volta do arquivar. */
+export async function desarquivarVaga(id: string) {
+  return gravar<Vaga>("PATCH", `/vagas/${encodeURIComponent(id)}`, { arquivada: false });
+}
+
+/** Aula 10 · Frente 1: as ARQUIVADAS de uma pessoa. Sem arquivada=true, a API só devolve as abertas. */
+export async function listarArquivadasDoAutor(autorId: string): Promise<Vaga[]> {
+  return (
+    (await ler<Vaga[]>(`/vagas?autor=${encodeURIComponent(autorId)}&arquivada=true`, "vagas")) ?? []
+  );
+}
+
+// ─── EMPRESAS ───
 
 export async function listarEmpresas(): Promise<Empresa[]> {
   return (await ler<Empresa[]>("/empresas", "empresas")) ?? [];
@@ -112,14 +145,7 @@ export async function guardarEmpresa(
   return gravar<Empresa>("PUT", `/empresas/${encodeURIComponent(slug)}`, dados);
 }
 
-// As vagas de UMA pessoa (painel da empresa).
-export async function listarVagasDoAutor(autorId: string): Promise<Vaga[]> {
-  return (
-    (await ler<Vaga[]>(`/vagas?autor=${encodeURIComponent(autorId)}`, "vagas")) ?? []
-  );
-}
-
-// ─── LOGIN (passo 7) ───
+// ─── LOGIN ───
 
 export async function conferirLogin(email: string, senha: string) {
   return gravar<Pessoa>("POST", "/sessoes", { email, senha });
@@ -130,15 +156,7 @@ export async function buscarPessoa(id: string): Promise<Pessoa | undefined> {
   return ler<Pessoa>(`/pessoas/${encodeURIComponent(id)}`, null);
 }
 
-// ─── ARQUIVAR (frente 4): PATCH na API ───
-
-export async function arquivarVaga(id: string) {
-  return gravar<Vaga>("PATCH", `/vagas/${encodeURIComponent(id)}`, {
-    arquivada: true,
-  });
-}
-
-// ─── FRENTE 3 · PESSOAS E CANDIDATURAS ───
+// ─── PESSOAS E CANDIDATURAS (frente 3) ───
 
 /** A senha vai em texto, por HTTPS, e quem faz o hash é a API. */
 export async function guardarPessoa(pessoa: {

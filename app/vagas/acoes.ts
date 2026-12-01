@@ -3,8 +3,8 @@
 import { updateTag } from "next/cache";
 import { EsquemaDeArquivar } from "@/lib/esquemas";
 import { arquivarVaga, buscarVagaPorId, desarquivarVaga } from "@/lib/api";
-import { usuarioAtual } from "@/lib/sessao";
 import { podeArquivar } from "@/lib/permissoes";
+import { usuarioAtual } from "@/lib/sessao";
 
 // Sem useActionState: não tem erro para mostrar, então recebe só o FormData.
 // O id vem de um campo escondido, que dá para trocar no DevTools.

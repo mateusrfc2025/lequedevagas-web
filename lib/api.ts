@@ -1,4 +1,13 @@
-import type { Vaga, VagaNova, Empresa, Pessoa, Candidatura, CandidaturaComVaga } from "./tipos";
+
+import type {
+  Vaga,
+  VagaNova,
+  Empresa,
+  Pessoa,
+  Candidatura,
+  CandidaturaComVaga,
+  Numeros,
+} from "./tipos";
 
 // Não é segredo e é igual em todo ambiente: por isso não vai pro .env.
 const API =
@@ -7,19 +16,33 @@ const API =
 // ─── AJUDANTES ───
 
 /** GET. 404 → undefined. Outro erro → exceção (vai pro error.tsx). */
-async function ler<T>(caminho: string, etiqueta: string | null): Promise<T | undefined> {
+async function ler<T>(
+  caminho: string,
+  etiqueta: string | null,
+): Promise<T | undefined> {
   const resposta = await fetch(
     `${API}${caminho}`,
-    etiqueta ? { next: { revalidate: 60, tags: [etiqueta] } } : { cache: "no-store" },
+    etiqueta
+      ? { next: { revalidate: 60, tags: [etiqueta] } }
+      : { cache: "no-store" },
   );
+
   if (resposta.status === 404) return undefined;
-  if (!resposta.ok) throw new Error(`API respondeu ${resposta.status} em GET ${caminho}`);
+  if (!resposta.ok) {
+    throw new Error(`API respondeu ${resposta.status} em GET ${caminho}`);
+  }
+
   return (await resposta.json()) as T;
 }
 
 export type Gravou<T> =
   | { ok: true; dado: T }
-  | { ok: false; status: number; erros: Record<string, string>; mensagem: string };
+  | {
+      ok: false;
+      status: number;
+      erros: Record<string, string>;
+      mensagem: string;
+    };
 
 /** POST/PUT/PATCH/DELETE. 4xx volta pro formulário; 5xx vira exceção. */
 async function gravar<T>(
@@ -36,11 +59,12 @@ async function gravar<T>(
   if (resposta.status >= 500) {
     throw new Error(`API respondeu ${resposta.status} em ${metodo} ${caminho}`);
   }
+
   if (resposta.status === 204) return { ok: true, dado: null as T };
   if (resposta.ok) return { ok: true, dado: (await resposta.json()) as T };
 
-  // 422, 409, 401, 404: { erro, status, campos }
   const erro = await resposta.json().catch(() => ({}));
+
   return {
     ok: false,
     status: resposta.status,
@@ -53,6 +77,14 @@ async function gravar<T>(
 
 export async function listarVagas(): Promise<Vaga[]> {
   return (await ler<Vaga[]>("/vagas", "vagas")) ?? [];
+}
+
+export async function buscarNumeros(): Promise<Numeros> {
+  const numeros = await ler<Numeros>("/numeros", "vagas");
+
+  if (!numeros) throw new Error("GET /numeros respondeu 404");
+
+  return numeros;
 }
 
 export async function buscarVagaPorId(id: string): Promise<Vaga | undefined> {
@@ -126,25 +158,49 @@ export async function buscarPessoa(id: string): Promise<Pessoa | undefined> {
 
 // ─── PESSOAS E CANDIDATURAS (frente 3) ───
 
-/** A senha vai em texto, por HTTPS, e quem faz o hash é a API. O papel não vai: sem ele, a conta nasce candidata. */
-export async function guardarPessoa(pessoa: { nome: string; email: string; senha: string }) {
+/** A senha vai em texto, por HTTPS, e quem faz o hash é a API. */
+export async function guardarPessoa(pessoa: {
+  nome: string;
+  email: string;
+  senha: string;
+}) {
   return gravar<Pessoa>("POST", "/pessoas", pessoa);
 }
 
 export async function guardarCandidatura(
   vagaId: string,
-  candidatura: { nome: string; email: string; habilidades: string[]; pessoaId: string },
+  candidatura: {
+    nome: string;
+    email: string;
+    habilidades: string[];
+    pessoaId: string;
+  },
 ) {
-  return gravar<Candidatura>("POST", `/vagas/${encodeURIComponent(vagaId)}/candidaturas`, candidatura);
+  return gravar<Candidatura>(
+    "POST",
+    `/vagas/${encodeURIComponent(vagaId)}/candidaturas`,
+    candidatura,
+  );
 }
 
 /** As candidaturas de UMA pessoa, cada uma com o título e a empresa da vaga. */
-export async function listarCandidaturasDe(pessoaId: string): Promise<CandidaturaComVaga[]> {
-  return (await ler<CandidaturaComVaga[]>(`/pessoas/${encodeURIComponent(pessoaId)}/candidaturas`, "candidaturas")) ?? [];
+export async function listarCandidaturasDe(
+  pessoaId: string,
+): Promise<CandidaturaComVaga[]> {
+  return (
+    (await ler<CandidaturaComVaga[]>(
+      `/pessoas/${encodeURIComponent(pessoaId)}/candidaturas`,
+      "candidaturas",
+    )) ?? []
+  );
 }
 
 /** Quantas candidaturas uma vaga tem. */
 export async function contarCandidaturas(vagaId: string): Promise<number> {
-  const lista = await ler<Candidatura[]>(`/vagas/${encodeURIComponent(vagaId)}/candidaturas`, "candidaturas");
+  const lista = await ler<Candidatura[]>(
+    `/vagas/${encodeURIComponent(vagaId)}/candidaturas`,
+    "candidaturas",
+  );
+
   return lista?.length ?? 0;
 }

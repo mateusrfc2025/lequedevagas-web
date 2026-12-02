@@ -1,3 +1,4 @@
+
 import type { Quem } from "@/lib/sessao";
 
 /** Publicar vaga: só quem fala por uma empresa. */
@@ -10,6 +11,11 @@ export function podePublicar(
 /** Editar o perfil de uma empresa: só quem fala por ELA. */
 export function podeEditarEmpresa(quem: Quem | null, slug: string): boolean {
   return quem?.papel === "empresa" && quem.empresaSlug === slug;
+}
+
+/** Desistir de uma candidatura: só a pessoa que se candidatou. (aula 10 · frente 4) */
+export function podeDesistir(quem: Quem | null, candidatura: { pessoaId: string | null }): boolean {
+  return quem !== null && candidatura.pessoaId === quem.id;
 }
 
 /** Arquivar (e desarquivar) vaga: só quem publicou. */

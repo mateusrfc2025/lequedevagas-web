@@ -208,3 +208,13 @@ export async function contarCandidaturas(vagaId: string): Promise<number> {
 export async function apagarPessoa(id: string) {
   return gravar<null>("DELETE", `/pessoas/${encodeURIComponent(id)}`);
 }
+
+/** (aula 10 · frente 4) Uma candidatura: a ação de desistir pergunta de quem ela é. */
+export async function buscarCandidatura(id: string): Promise<Candidatura | undefined> {
+  return ler<Candidatura>(`/candidaturas/${encodeURIComponent(id)}`, "candidaturas");
+}
+
+/** (aula 10 · frente 4) Desistir. */
+export async function apagarCandidatura(id: string) {
+  return gravar<null>("DELETE", `/candidaturas/${encodeURIComponent(id)}`);
+}

@@ -1,3 +1,4 @@
+
 import type { Metadata } from "next";
 import Link from "next/link";
 import { redirect } from "next/navigation";
@@ -10,7 +11,7 @@ import {
 } from "@/lib/api";
 import BotaoDeEnviar from "@/components/BotaoDeEnviar";
 import BotaoDeApagar from "@/components/BotaoDeApagar";
-import { apagarConta, sair } from "./acoes";
+import { apagarConta, sair, desistir } from "./acoes";
 import { arquivar, desarquivar } from "@/app/vagas/acoes";
 import { apagar } from "@/app/vagas/[id]/editar/acoes";
 
@@ -177,6 +178,15 @@ async function PainelDaCandidata({ quem }: { quem: Quem }) {
                   </span>
                 </div>
               )}
+
+              {/* Frente 4 · aula 10 */}
+              <BotaoDeApagar
+                acao={desistir.bind(null, c.id)}
+                pergunta={`Desistir da candidatura${c.vaga ? ` a "${c.vaga.titulo}"` : ""}?`}
+                enviando="Desistindo…"
+              >
+                Desistir
+              </BotaoDeApagar>
             </li>
           ))}
         </ul>

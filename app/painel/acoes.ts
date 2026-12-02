@@ -1,8 +1,10 @@
+
 "use server";
 
 import { updateTag } from "next/cache";
 import { signOut } from "@/auth";
-import { apagarPessoa } from "@/lib/api";
+import { apagarPessoa, buscarCandidatura, apagarCandidatura } from "@/lib/api";
+import { podeDesistir } from "@/lib/permissoes";
 import { usuarioAtual } from "@/lib/sessao";
 import type { Estado } from "@/lib/tipos";
 
@@ -32,5 +34,20 @@ export async function apagarConta(estadoAnterior: Estado): Promise<Estado> {
   updateTag("candidaturas");
   // O crachá ainda diz o id de quem não existe mais: sair é a última coisa.
   await signOut({ redirectTo: "/" });
+  return { ok: true, erros: {}, valores: {} };
+}
+
+/* (aula 10 · frente 4) Desistir: só da PRÓPRIA candidatura. O id vem do .bind,
+   e a ação pergunta à API de quem ela é antes de apagar. */
+export async function desistir(id: string, estadoAnterior: Estado): Promise<Estado> {
+  const [quem, candidatura] = await Promise.all([usuarioAtual(), buscarCandidatura(id)]);
+  if (!candidatura || !podeDesistir(quem, candidatura)) {
+    return { ok: false, erros: {}, valores: {}, mensagem: "Só quem se candidatou pode desistir." };
+  }
+
+  const gravou = await apagarCandidatura(candidatura.id);
+  if (!gravou.ok) return { ok: false, erros: {}, valores: {}, mensagem: gravou.mensagem };
+
+  updateTag("candidaturas");
   return { ok: true, erros: {}, valores: {} };
 }
